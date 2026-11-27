@@ -15,6 +15,7 @@ from core.models import Participant, pick_avatar_color
 NAME_HEADERS = {'name', 'full_name', 'fullname', 'participant', 'player', 'player_name', 'employee', 'member'}
 EMAIL_HEADERS = {'email', 'e-mail', 'email_address', 'mail'}
 DEPT_HEADERS = {'department', 'dept', 'team', 'group', 'role', 'division', 'category'}
+ATTENDANCE_HEADERS = {'attendance', 'attended', 'present', 'status', 'check_in', 'checked_in'}
 
 
 def _normalize_header(value: Any) -> str:
@@ -53,6 +54,7 @@ def _parse_structured_rows(rows: List[List[str]]) -> List[Dict[str, str]]:
     name_idx = None
     email_idx = None
     dept_idx = None
+    attend_idx = None
 
     for idx, col_name in enumerate(first_row_norm):
         if name_idx is None and col_name in NAME_HEADERS:
@@ -61,6 +63,8 @@ def _parse_structured_rows(rows: List[List[str]]) -> List[Dict[str, str]]:
             email_idx = idx
         elif dept_idx is None and col_name in DEPT_HEADERS:
             dept_idx = idx
+        elif attend_idx is None and col_name in ATTENDANCE_HEADERS:
+            attend_idx = idx
 
     has_header = name_idx is not None
     if not has_header:
@@ -78,7 +82,7 @@ def _parse_structured_rows(rows: List[List[str]]) -> List[Dict[str, str]]:
     else:
         data_rows = rows[1:]
 
-    parsed: List[Dict[str, str]] = []
+    parsed: List[Dict[str, Any]] = []
     for row in data_rows:
         if name_idx >= len(row):
             continue
@@ -87,10 +91,17 @@ def _parse_structured_rows(rows: List[List[str]]) -> List[Dict[str, str]]:
             continue
         email = row[email_idx].strip() if (email_idx is not None and email_idx < len(row)) else ''
         department = row[dept_idx].strip() if (dept_idx is not None and dept_idx < len(row)) else 'General'
+        
+        has_attended = False
+        if attend_idx is not None and attend_idx < len(row):
+            raw_attend = str(row[attend_idx]).strip().lower()
+            has_attended = raw_attend in ('1', 'true', 'yes', 'y', 'attended', 'present', 'here')
+
         parsed.append({
             'full_name': full_name[:150],
             'email': email[:254] if '@' in email else '',
             'department': (department or 'General')[:100],
+            'has_attended': has_attended,
         })
     return parsed
 
@@ -135,6 +146,7 @@ def import_participants_from_file(uploaded_file) -> Tuple[int, int, List[Partici
                     email=item['email'],
                     department=item['department'] or 'General',
                     avatar_color=pick_avatar_color(item['full_name'].strip()),
+                    has_attended=bool(item.get('has_attended', False)),
                     is_eligible=True,
                 )
             )

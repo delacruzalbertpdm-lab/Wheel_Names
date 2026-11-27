@@ -6,6 +6,9 @@ export function fetchParticipants(params = {}) {
   if (params.is_eligible !== undefined && params.is_eligible !== '') {
     query.set('is_eligible', String(params.is_eligible));
   }
+  if (params.has_attended !== undefined && params.has_attended !== '') {
+    query.set('has_attended', String(params.has_attended));
+  }
   if (params.department) query.set('department', params.department);
 
   const qs = query.toString();
@@ -58,5 +61,26 @@ export function bulkDeleteParticipants(ids = null) {
     method: 'POST',
     body: JSON.stringify(ids ? { ids } : {}),
   });
+}
+
+export function toggleParticipantAttendance(id) {
+  return apiRequest(`/participants/${id}/toggle-attendance/`, {
+    method: 'POST',
+  });
+}
+
+export function bulkAttendanceAction(action, ids = []) {
+  return apiRequest('/participants/bulk-attendance/', {
+    method: 'POST',
+    body: JSON.stringify({ action, ids }),
+  });
+}
+
+export function markAllAttended() {
+  return bulkAttendanceAction('mark_all_attended');
+}
+
+export function resetAllAttendance() {
+  return bulkAttendanceAction('reset_all_attendance');
 }
 

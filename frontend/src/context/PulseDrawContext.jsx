@@ -8,6 +8,8 @@ const PulseDrawContext = createContext(null);
 export function PulseDrawProvider({ children }) {
   const [poolStats, setPoolStats] = useState({
     total_participants: 0,
+    attended_participants: 0,
+    absent_participants: 0,
     eligible_participants: 0,
     excluded_participants: 0,
     departments: [],
@@ -36,6 +38,8 @@ export function PulseDrawProvider({ children }) {
     if (!statsObj) return;
     setPoolStats((prev) => ({
       total_participants: statsObj.total_participants ?? prev.total_participants,
+      attended_participants: statsObj.attended_participants ?? prev.attended_participants,
+      absent_participants: statsObj.absent_participants ?? prev.absent_participants,
       eligible_participants: statsObj.eligible_participants ?? prev.eligible_participants,
       excluded_participants: statsObj.excluded_participants ?? prev.excluded_participants,
       departments: statsObj.departments ?? prev.departments,

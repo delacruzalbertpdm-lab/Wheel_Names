@@ -51,6 +51,7 @@ def seed_sample_participants() -> int:
                         email=email,
                         department=department,
                         avatar_color=pick_avatar_color(full_name),
+                        has_attended=True,
                         is_eligible=True,
                     )
                 )

@@ -21,13 +21,16 @@ export default function ParticipantFormModal({
   isSubmitting = false,
 }) {
   const [fullName, setFullName] = useState('');
+  const [hasAttended, setHasAttended] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (initialData) {
       setFullName(initialData.full_name || '');
+      setHasAttended(Boolean(initialData.has_attended));
     } else {
       setFullName('');
+      setHasAttended(false);
     }
     setError('');
   }, [initialData, isOpen]);
@@ -50,6 +53,7 @@ export default function ParticipantFormModal({
         email: initialData?.email || '',
         department: initialData?.department || 'General',
         avatar_color: randomColor,
+        has_attended: hasAttended,
         is_eligible: true,
       });
     } catch (err) {
@@ -90,6 +94,19 @@ export default function ParticipantFormModal({
             className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white"
           />
         </div>
+
+        <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition-colors">
+          <input
+            type="checkbox"
+            checked={hasAttended}
+            onChange={(e) => setHasAttended(e.target.checked)}
+            className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300"
+          />
+          <div className="text-xs">
+            <span className="font-bold text-slate-800">Confirmed Present (Attended)</span>
+            <p className="text-slate-500 text-[11px]">Check this if the attendee has already arrived at the venue.</p>
+          </div>
+        </label>
 
         <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-700">
           <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />

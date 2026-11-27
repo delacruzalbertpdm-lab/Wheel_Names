@@ -27,12 +27,13 @@ class PulseDrawAPITests(APITestCase):
         self.import_url = reverse('participant-import')
         self.history_url = reverse('draw-history-list')
 
-    def _create_participants(self, count: int):
+    def _create_participants(self, count: int, has_attended: bool = True):
         for i in range(1, count + 1):
             Participant.objects.create(
                 full_name=f"Player {i:02d}",
                 email=f"player{i}@example.com",
                 department="Engineering" if i % 2 == 0 else "Design",
+                has_attended=has_attended,
             )
 
     def test_create_and_prevent_duplicate_participant(self):
@@ -163,4 +164,27 @@ class PulseDrawAPITests(APITestCase):
         self.assertEqual(res_xlsx.data['created_count'], 2)
         self.assertEqual(res_xlsx.data['skipped_duplicates_count'], 1)
         self.assertEqual(Participant.objects.count(), 4)
+
+    def test_attendance_filtering_and_toggle(self):
+        # 1. Create 2 attended and 3 absent
+        p1 = Participant.objects.create(full_name="Attended 1", has_attended=True)
+        p2 = Participant.objects.create(full_name="Attended 2", has_attended=True)
+        p3 = Participant.objects.create(full_name="Absent 1", has_attended=False)
+
+        # Drawing 2 should succeed with only attended participants
+        res = self.client.post(self.draw_execute_url, {'requested_count': 2}, format='json')
+        self.assertEqual(res.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(len(res.data['draw']['winners']), 2)
+
+        # Toggle p3 to attended
+        toggle_url = reverse('participant-toggle-attendance', kwargs={'pk': p3.id})
+        res_toggle = self.client.post(toggle_url)
+        self.assertEqual(res_toggle.status_code, status.HTTP_200_OK)
+        p3.refresh_from_db()
+        self.assertTrue(p3.has_attended)
+
+        # Now drawing 1 should pick p3
+        res_draw2 = self.client.post(self.draw_execute_url, {'requested_count': 1}, format='json')
+        self.assertEqual(res_draw2.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(res_draw2.data['draw']['winners'][0]['participant_name_snapshot'], 'Absent 1')
 

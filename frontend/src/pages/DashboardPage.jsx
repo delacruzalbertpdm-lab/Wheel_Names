@@ -58,7 +58,9 @@ export default function DashboardPage() {
   }, [loadDashboard]);
 
   const total = summary?.total_participants ?? poolStats.total_participants;
+  const attended = summary?.attended_participants ?? poolStats.attended_participants;
   const eligible = summary?.eligible_participants ?? poolStats.eligible_participants;
+  const absent = summary?.absent_participants ?? poolStats.absent_participants;
   const excluded = summary?.excluded_participants ?? poolStats.excluded_participants;
   const totalDraws = summary?.total_draws ?? 0;
   const latestDraw = summary?.latest_draw ?? null;
@@ -149,36 +151,33 @@ export default function DashboardPage() {
       {/* KPI Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-5">
         <StatCard
-          label="Total Participants"
+          label="Total Registered"
           value={total}
-          subtitle="Registered in system"
+          subtitle="Masterlist attendees"
           icon={Users}
           color="indigo"
         />
         <StatCard
-          label="Available / Eligible"
-          value={eligible}
-          badge={total > 0 ? `${Math.round((eligible / total) * 100)}%` : '0%'}
-          subtitle="Ready for next draw"
+          label="Confirmed Attended"
+          value={attended}
+          badge={total > 0 ? `${Math.round((attended / total) * 100)}% present` : '0%'}
+          subtitle="Checked in at celebration"
           icon={UserCheck}
           color="emerald"
         />
         <StatCard
-          label="Excluded (Selected)"
-          value={excluded}
-          subtitle="Awaiting pool reset"
-          icon={UserMinus}
-          color="amber"
-        />
-        <StatCard
-          label="Configured Draw Size"
-          value={drawConfig.requestedCount}
-          badge={`${totalDraws} draws run`}
-          subtitle={
-            drawConfig.excludeWinners ? 'Mode: Auto-Exclude Winners' : 'Mode: Keep Winners Eligible'
-          }
+          label="In Game Pool"
+          value={eligible}
+          subtitle="Attended & ready to play"
           icon={Trophy}
           color="cyan"
+        />
+        <StatCard
+          label="Absent / Not Arrived"
+          value={absent}
+          subtitle="Excluded from draw pool"
+          icon={UserMinus}
+          color="amber"
         />
       </div>
 

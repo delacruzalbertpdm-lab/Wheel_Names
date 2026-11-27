@@ -36,6 +36,8 @@ class Participant(models.Model):
     email = models.EmailField(max_length=254, blank=True, default='')
     department = models.CharField(max_length=100, blank=True, default='General', db_index=True)
     avatar_color = models.CharField(max_length=20, blank=True, default='#6366F1')
+    has_attended = models.BooleanField(default=False, db_index=True)
+    attended_at = models.DateTimeField(null=True, blank=True)
     is_eligible = models.BooleanField(default=True, db_index=True)
     times_selected = models.PositiveIntegerField(default=0)
     last_selected_at = models.DateTimeField(null=True, blank=True)
@@ -45,6 +47,7 @@ class Participant(models.Model):
     class Meta:
         ordering = ['full_name', '-created_at']
         indexes = [
+            models.Index(fields=['has_attended', 'is_eligible', 'full_name']),
             models.Index(fields=['is_eligible', 'full_name']),
         ]
 

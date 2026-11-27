@@ -143,7 +143,7 @@ export default function SelectionArenaPage() {
     loadParticipantsPool();
   }, [loadParticipantsPool]);
 
-  const eligibleParticipants = participants.filter((p) => p.is_eligible);
+  const eligibleParticipants = participants.filter((p) => p.has_attended && p.is_eligible);
   const isRunning = stageState === 'scanning' || stageState === 'locked';
   const canStartDraw =
     !isRunning &&
@@ -322,30 +322,46 @@ export default function SelectionArenaPage() {
       );
     }
 
+    const hasRegistered = poolStats.total_participants > 0;
+    const hasAttended = (poolStats.attended_participants ?? 0) > 0;
+
     return (
       <div className="flex-1 flex flex-col items-center justify-center rounded-3xl bg-white border border-slate-200 p-12 text-center max-w-2xl mx-auto space-y-4 shadow-sm">
         <div className="w-14 h-14 rounded-2xl bg-indigo-50 border border-indigo-200 flex items-center justify-center mx-auto text-indigo-600">
           <Users className="w-7 h-7" />
         </div>
         <h3 className="text-xl font-extrabold text-slate-900">
-          {poolStats.total_participants > 0
-            ? 'All Participants Have Been Selected!'
-            : 'No Participants Registered Yet'}
+          {!hasRegistered
+            ? 'No Participants Registered Yet'
+            : !hasAttended
+            ? 'No Attendees Marked as Present Yet!'
+            : 'All Attended Players Have Been Drawn!'}
         </h3>
         <p className="text-sm text-slate-500 leading-relaxed">
-          {poolStats.total_participants > 0
-            ? `All ${poolStats.total_participants} registered participants are currently marked as excluded from previous draws. Reset participant eligibility to start a fresh round.`
-            : 'Add participants manually, import a CSV/Excel file, or load the 20 sample participants to experience the simultaneous Spotlight Matrix.'}
+          {!hasRegistered
+            ? 'Add participants manually, import a CSV/Excel file, or load sample players to experience the Spotlight Matrix.'
+            : !hasAttended
+            ? `There are ${poolStats.total_participants} registered attendees, but none are checked in yet. Please mark attendees as "Attended" in Participant Management so they can participate in the game!`
+            : `All ${poolStats.attended_participants} checked-in attendees have already won or been excluded in previous rounds. Reset winner eligibility to start another draw.`}
         </p>
         <div className="flex items-center justify-center gap-3 pt-2 flex-wrap">
-          {poolStats.total_participants > 0 ? (
+          {hasAttended && poolStats.eligible_participants === 0 ? (
             <button
               type="button"
               onClick={handleResetPoolFromStage}
               className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-colors"
             >
               <Sparkles className="w-4 h-4" />
-              <span>Reset All Eligibility ({poolStats.total_participants} Players)</span>
+              <span>Reset Winners ({poolStats.attended_participants} Attended Players)</span>
+            </button>
+          ) : !hasAttended && hasRegistered ? (
+            <button
+              type="button"
+              onClick={() => navigate('/participants')}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition-colors"
+            >
+              <Users className="w-4 h-4" />
+              <span>Go to Event Check-in / Attendees</span>
             </button>
           ) : (
             <>
@@ -396,7 +412,7 @@ export default function SelectionArenaPage() {
                     PulseDraw Full-Screen Stage
                   </span>
                   <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 font-mono text-xs font-bold text-emerald-700">
-                    {poolStats.eligible_participants} / {poolStats.total_participants} Eligible
+                    {poolStats.eligible_participants} / {poolStats.attended_participants ?? poolStats.total_participants} Attended in Pool
                   </span>
                 </div>
               </div>

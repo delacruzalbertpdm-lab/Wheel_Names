@@ -15,6 +15,8 @@ class ParticipantSerializer(serializers.ModelSerializer):
             'email',
             'department',
             'avatar_color',
+            'has_attended',
+            'attended_at',
             'is_eligible',
             'times_selected',
             'last_selected_at',

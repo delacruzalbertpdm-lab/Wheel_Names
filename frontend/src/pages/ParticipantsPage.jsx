@@ -8,6 +8,9 @@ import {
   Sparkles,
   Users,
   Filter,
+  UserCheck,
+  UserX,
+  CheckCheck,
 } from 'lucide-react';
 import ParticipantTable from '../components/participants/ParticipantTable';
 import ParticipantFormModal from '../components/participants/ParticipantFormModal';
@@ -20,6 +23,9 @@ import {
   deleteParticipant,
   importParticipantsFile,
   bulkDeleteParticipants,
+  toggleParticipantAttendance,
+  markAllAttended,
+  resetAllAttendance,
 } from '../api/participantsApi';
 import { usePulseDraw } from '../context/PulseDrawContext';
 
@@ -35,7 +41,7 @@ export default function ParticipantsPage() {
   const [participants, setParticipants] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
-  const [eligibilityFilter, setEligibilityFilter] = useState('all'); // 'all' | 'true' | 'false'
+  const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'attended' | 'absent' | 'eligible'
   const [departmentFilter, setDepartmentFilter] = useState('');
 
   // Modals
@@ -53,7 +59,12 @@ export default function ParticipantsPage() {
     try {
       const params = {};
       if (searchQuery.trim()) params.search = searchQuery.trim();
-      if (eligibilityFilter !== 'all') params.is_eligible = eligibilityFilter;
+      if (statusFilter === 'attended') params.has_attended = 'true';
+      if (statusFilter === 'absent') params.has_attended = 'false';
+      if (statusFilter === 'eligible') {
+        params.has_attended = 'true';
+        params.is_eligible = 'true';
+      }
       if (departmentFilter) params.department = departmentFilter;
 
       const data = await fetchParticipants(params);
@@ -64,7 +75,7 @@ export default function ParticipantsPage() {
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, eligibilityFilter, departmentFilter, syncStatsFromResponse, addToast]);
+  }, [searchQuery, statusFilter, departmentFilter, syncStatsFromResponse, addToast]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -90,6 +101,41 @@ export default function ParticipantsPage() {
       await loadParticipants();
     } finally {
       setIsSubmittingForm(false);
+    }
+  };
+
+  const handleToggleAttendance = async (participant) => {
+    try {
+      const res = await toggleParticipantAttendance(participant.id);
+      syncStatsFromResponse(res.stats);
+      setParticipants((prev) =>
+        prev.map((item) => (item.id === participant.id ? res.participant : item))
+      );
+      addToast(res.message, 'success');
+    } catch (err) {
+      addToast(err.message || 'Failed to update attendance.', 'error');
+    }
+  };
+
+  const handleMarkAllAttended = async () => {
+    try {
+      const res = await markAllAttended();
+      syncStatsFromResponse(res.stats);
+      addToast(res.message, 'success');
+      await loadParticipants();
+    } catch (err) {
+      addToast(err.message || 'Failed to mark all as attended.', 'error');
+    }
+  };
+
+  const handleResetAttendance = async () => {
+    try {
+      const res = await resetAllAttendance();
+      syncStatsFromResponse(res.stats);
+      addToast(res.message, 'info');
+      await loadParticipants();
+    } catch (err) {
+      addToast(err.message || 'Failed to reset attendance.', 'error');
     }
   };
 
@@ -186,50 +232,93 @@ export default function ParticipantsPage() {
         </div>
       </div>
 
-      {/* Live Pool Summary Strip */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* Live Event Attendance & Pool Summary Strip */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Card 1: Total Registered */}
         <div className="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <div>
-            <p className="text-xs text-slate-500 font-bold">Total Registered</p>
+            <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Total Attendees</p>
             <p className="text-2xl font-extrabold font-mono text-slate-900 mt-0.5">
               {poolStats.total_participants}
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
-            100% Roster
+          <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold">
+            Masterlist
           </span>
         </div>
 
+        {/* Card 2: Confirmed Attended */}
         <div className="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <div>
-            <p className="text-xs text-slate-500 font-bold">Currently Eligible</p>
+            <p className="text-xs text-emerald-600 font-bold uppercase tracking-wider">Confirmed Attended</p>
             <p className="text-2xl font-extrabold font-mono text-emerald-600 mt-0.5">
+              {poolStats.attended_participants}
+            </p>
+          </div>
+          <div className="flex items-center gap-1.5">
+            {poolStats.absent_participants > 0 && (
+              <button
+                type="button"
+                onClick={handleMarkAllAttended}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold transition-colors"
+                title="Mark all registered attendees as present"
+              >
+                <CheckCheck className="w-3.5 h-3.5" />
+                <span>Mark All</span>
+              </button>
+            )}
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
+              Present
+            </span>
+          </div>
+        </div>
+
+        {/* Card 3: In Draw Pool */}
+        <div className="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
+          <div>
+            <p className="text-xs text-indigo-600 font-bold uppercase tracking-wider">In Game Pool</p>
+            <p className="text-2xl font-extrabold font-mono text-indigo-600 mt-0.5">
               {poolStats.eligible_participants}
             </p>
           </div>
-          <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">
-            Available for Draw
-          </span>
+          <div className="flex items-center gap-1.5">
+            {poolStats.excluded_participants > 0 && (
+              <button
+                type="button"
+                onClick={async () => {
+                  await handleResetEligibilityGlobal();
+                  loadParticipants();
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-colors"
+                title="Restore eligibility for already drawn attendees"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Winners</span>
+              </button>
+            )}
+            <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-bold">
+              Ready
+            </span>
+          </div>
         </div>
 
+        {/* Card 4: Absent / Not Yet Arrived */}
         <div className="flex items-center justify-between p-4 rounded-2xl bg-white border border-slate-200 shadow-sm">
           <div>
-            <p className="text-xs text-slate-500 font-bold">Previously Selected (Excluded)</p>
-            <p className="text-2xl font-extrabold font-mono text-amber-600 mt-0.5">
-              {poolStats.excluded_participants}
+            <p className="text-xs text-slate-500 font-bold uppercase tracking-wider">Absent (Not Arrived)</p>
+            <p className="text-2xl font-extrabold font-mono text-slate-500 mt-0.5">
+              {poolStats.absent_participants}
             </p>
           </div>
-          {poolStats.excluded_participants > 0 && (
+          {poolStats.attended_participants > 0 && (
             <button
               type="button"
-              onClick={async () => {
-                await handleResetEligibilityGlobal();
-                loadParticipants();
-              }}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold transition-colors"
+              onClick={handleResetAttendance}
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold transition-colors"
+              title="Reset all attendees to absent"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset All</span>
+              <span>Reset Attended</span>
             </button>
           )}
         </div>
@@ -244,25 +333,26 @@ export default function ParticipantsPage() {
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, email, or department..."
+            placeholder="Search attendee by name, email, or department..."
             className="w-full pl-10 pr-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white"
           />
         </div>
 
         <div className="flex items-center gap-3 flex-wrap">
-          {/* Eligibility Filter Tabs */}
+          {/* Status Filter Tabs */}
           <div className="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs font-bold">
             {[
               { key: 'all', label: `All (${poolStats.total_participants})` },
-              { key: 'true', label: `Eligible (${poolStats.eligible_participants})` },
-              { key: 'false', label: `Excluded (${poolStats.excluded_participants})` },
+              { key: 'attended', label: `Attended (${poolStats.attended_participants})` },
+              { key: 'eligible', label: `In Draw Pool (${poolStats.eligible_participants})` },
+              { key: 'absent', label: `Absent (${poolStats.absent_participants})` },
             ].map((tab) => (
               <button
                 key={tab.key}
                 type="button"
-                onClick={() => setEligibilityFilter(tab.key)}
+                onClick={() => setStatusFilter(tab.key)}
                 className={`px-3 py-1.5 rounded-lg transition-colors ${
-                  eligibilityFilter === tab.key
+                  statusFilter === tab.key
                     ? 'bg-white text-indigo-700 shadow-sm border border-slate-200/80'
                     : 'text-slate-600 hover:text-slate-900'
                 }`}
@@ -309,11 +399,12 @@ export default function ParticipantsPage() {
       {loading ? (
         <div className="rounded-2xl bg-white border border-slate-200 p-12 text-center shadow-sm">
           <div className="w-8 h-8 rounded-full border-2 border-indigo-600 border-t-transparent animate-spin mx-auto mb-3" />
-          <p className="text-xs text-slate-500">Loading participant roster...</p>
+          <p className="text-xs text-slate-500">Loading attendee roster...</p>
         </div>
       ) : participants.length > 0 ? (
         <ParticipantTable
           participants={participants}
+          onToggleAttendance={handleToggleAttendance}
           onToggleEligible={handleToggleEligible}
           onEdit={(participant) => {
             setEditingParticipant(participant);

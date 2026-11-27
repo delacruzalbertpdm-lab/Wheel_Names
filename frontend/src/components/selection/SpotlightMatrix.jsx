@@ -78,16 +78,16 @@ export default function SpotlightMatrix({
             <div>
               <h3 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
                 <span>Digital Spotlight Matrix</span>
-                <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-700">
-                  {eligibleParticipants.length} ELIGIBLE PLAYERS
+                <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-700">
+                  {eligibleParticipants.length} ATTENDED IN POOL
                 </span>
               </h3>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
                 {stageState === 'scanning'
-                  ? `Quantum CSPRNG spotlights sweeping eligible pool for ${requestedCount} simultaneous target(s)...`
+                  ? `Quantum CSPRNG spotlights sweeping attended pool for ${requestedCount} simultaneous target(s)...`
                   : stageState === 'locked'
                   ? `Target lock acquired! Elevating ${lockedWinnerIds.length} selected player(s) to center stage...`
-                  : 'All eligible participants are loaded in the matrix. Click Start Selection to launch simultaneous spotlights.'}
+                  : 'All confirmed attended attendees are loaded in the matrix. Click Start Selection to launch simultaneous spotlights.'}
               </p>
             </div>
           </div>

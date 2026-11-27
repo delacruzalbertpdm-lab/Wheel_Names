@@ -73,15 +73,28 @@ def execute_random_draw(
                 details={'total_participants': 0, 'eligible_participants': 0, 'requested_count': requested_count},
             )
 
-        eligible_participants = list(all_participants_qs.filter(is_eligible=True))
+        eligible_participants = list(all_participants_qs.filter(is_eligible=True, has_attended=True))
         eligible_pool_size = len(eligible_participants)
 
         if eligible_pool_size == 0:
+            attended_count = all_participants_qs.filter(has_attended=True).count()
+            if attended_count == 0:
+                raise SelectionValidationError(
+                    message='No participants have been marked as "Attended" yet. Please check in attendees in Participant Management to include them in the game.',
+                    code='no_attended_participants',
+                    details={
+                        'total_participants': total_pool_size,
+                        'attended_participants': 0,
+                        'eligible_participants': 0,
+                        'requested_count': requested_count,
+                    },
+                )
             raise SelectionValidationError(
-                message='There are currently 0 eligible participants remaining. Please reset participant eligibility to continue.',
+                message='All attended participants have already been selected or excluded. Please reset participant eligibility to continue.',
                 code='no_eligible_participants',
                 details={
                     'total_participants': total_pool_size,
+                    'attended_participants': attended_count,
                     'eligible_participants': 0,
                     'requested_count': requested_count,
                 },

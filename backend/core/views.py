@@ -3,6 +3,7 @@ REST API Views for PulseDraw Random Player Selection System.
 """
 
 from django.db.models import Q, Count, Sum
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -20,18 +21,23 @@ from core.services.sample_seeder import seed_sample_participants, ensure_initial
 
 
 def get_pool_stats() -> dict:
-    """Computes live participant pool counts."""
+    """Computes live participant pool counts including attendance."""
     ensure_initial_seed()
     total = Participant.objects.count()
-    eligible = Participant.objects.filter(is_eligible=True).count()
-    excluded = total - eligible
+    attended = Participant.objects.filter(has_attended=True).count()
+    absent = total - attended
+    # Eligible for game = Attended AND is_eligible
+    eligible = Participant.objects.filter(has_attended=True, is_eligible=True).count()
+    excluded = attended - eligible
     departments = list(
         Participant.objects.values_list('department', flat=True).distinct().order_by('department')
     )
     return {
         'total_participants': total,
+        'attended_participants': attended,
+        'absent_participants': absent,
         'eligible_participants': eligible,
-        'excluded_participants': excluded,
+        'excluded_participants': max(0, excluded),
         'departments': [d for d in departments if d],
     }
 
@@ -88,6 +94,13 @@ class ParticipantListCreateView(APIView):
                 queryset = queryset.filter(is_eligible=True)
             elif is_eligible_param.lower() in ('false', '0'):
                 queryset = queryset.filter(is_eligible=False)
+
+        has_attended_param = request.query_params.get('has_attended')
+        if has_attended_param is not None and has_attended_param != '':
+            if has_attended_param.lower() in ('true', '1', 'yes', 'attended'):
+                queryset = queryset.filter(has_attended=True)
+            elif has_attended_param.lower() in ('false', '0', 'no', 'absent'):
+                queryset = queryset.filter(has_attended=False)
 
         department_param = (request.query_params.get('department') or '').strip()
         if department_param:
@@ -177,6 +190,83 @@ class ParticipantResetEligibilityView(APIView):
         return Response({
             'message': f'Eligibility restored for {updated_count} participant(s). All participants are now eligible.',
             'restored_count': updated_count,
+            'stats': get_pool_stats(),
+        })
+
+
+class ParticipantToggleAttendanceView(APIView):
+    """Toggles attendance (present / absent) for an individual participant."""
+
+    def post(self, request, pk):
+        try:
+            participant = Participant.objects.get(pk=pk)
+        except Participant.DoesNotExist:
+            return Response({'error': 'Participant not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        participant.has_attended = not participant.has_attended
+        participant.attended_at = timezone.now() if participant.has_attended else None
+        participant.save(update_fields=['has_attended', 'attended_at', 'updated_at'])
+
+        status_label = 'Attended (Present)' if participant.has_attended else 'Absent'
+        return Response({
+            'message': f'{participant.full_name} marked as {status_label}.',
+            'participant': ParticipantSerializer(participant).data,
+            'stats': get_pool_stats(),
+        })
+
+
+class ParticipantBulkAttendanceView(APIView):
+    """
+    Handles batch attendance actions:
+    - 'mark_all_attended': Marks all registered attendees as attended
+    - 'reset_all_attendance': Marks all registered attendees as absent / not arrived
+    - 'mark_selected_attended': Marks specified IDs as attended
+    - 'mark_selected_absent': Marks specified IDs as absent
+    """
+
+    def post(self, request):
+        action = request.data.get('action')
+        ids = request.data.get('ids', [])
+
+        if action == 'mark_all_attended':
+            now = timezone.now()
+            updated_count = Participant.objects.filter(has_attended=False).update(
+                has_attended=True,
+                attended_at=now,
+            )
+            msg = f'All {Participant.objects.count()} attendees marked as Attended (Present).'
+        elif action == 'reset_all_attendance':
+            updated_count = Participant.objects.filter(has_attended=True).update(
+                has_attended=False,
+                attended_at=None,
+            )
+            msg = 'Attendance reset. All attendees marked as Absent / Not Yet Arrived.'
+        elif action == 'mark_selected_attended':
+            if not ids or not isinstance(ids, list):
+                return Response({'error': 'Please provide a list of participant IDs.'}, status=status.HTTP_400_BAD_REQUEST)
+            now = timezone.now()
+            updated_count = Participant.objects.filter(id__in=ids).update(
+                has_attended=True,
+                attended_at=now,
+            )
+            msg = f'Marked {updated_count} selected attendee(s) as Attended.'
+        elif action == 'mark_selected_absent':
+            if not ids or not isinstance(ids, list):
+                return Response({'error': 'Please provide a list of participant IDs.'}, status=status.HTTP_400_BAD_REQUEST)
+            updated_count = Participant.objects.filter(id__in=ids).update(
+                has_attended=False,
+                attended_at=None,
+            )
+            msg = f'Marked {updated_count} selected attendee(s) as Absent.'
+        else:
+            return Response(
+                {'error': f'Unsupported action "{action}". Valid actions: mark_all_attended, reset_all_attendance, mark_selected_attended, mark_selected_absent.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        return Response({
+            'message': msg,
+            'updated_count': updated_count,
             'stats': get_pool_stats(),
         })
 
