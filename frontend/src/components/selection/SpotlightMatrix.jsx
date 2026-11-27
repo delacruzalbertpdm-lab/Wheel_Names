@@ -45,18 +45,17 @@ export default function SpotlightMatrix({
     count <= 8
       ? 'grid-cols-2 sm:grid-cols-4'
       : count <= 12
-      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
-      : count <= 20
-      ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
-      : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6';
+        ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-4'
+        : count <= 20
+          ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
+          : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6';
 
   return (
     <div
-      className={`relative overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-lg flex flex-col justify-between ${
-        isFullscreen
-          ? 'flex-1 h-[calc(100vh-5.25rem)] p-5 sm:p-7'
-          : 'p-5 sm:p-7'
-      }`}
+      className={`relative overflow-hidden rounded-3xl bg-white border border-slate-200 shadow-lg flex flex-col justify-between ${isFullscreen
+        ? 'flex-1 h-[calc(100vh-5.25rem)] p-5 sm:p-7'
+        : 'p-5 sm:p-7'
+        }`}
     >
       {/* Subtle Ambient Stage Background Glow */}
       <div className="absolute -top-24 left-1/4 w-96 h-96 bg-indigo-500/5 rounded-full blur-3xl pointer-events-none" />
@@ -67,13 +66,12 @@ export default function SpotlightMatrix({
         <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
           <div className="flex items-center gap-3">
             <div
-              className={`w-3.5 h-3.5 rounded-full ${
-                stageState === 'scanning'
-                  ? 'bg-cyan-500 animate-ping'
-                  : stageState === 'locked'
+              className={`w-3.5 h-3.5 rounded-full ${stageState === 'scanning'
+                ? 'bg-cyan-500 animate-ping'
+                : stageState === 'locked'
                   ? 'bg-emerald-500'
                   : 'bg-indigo-600'
-              }`}
+                }`}
             />
             <div>
               <h3 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
@@ -86,8 +84,8 @@ export default function SpotlightMatrix({
                 {stageState === 'scanning'
                   ? `Quantum CSPRNG spotlights sweeping attended pool for ${requestedCount} simultaneous target(s)...`
                   : stageState === 'locked'
-                  ? `Target lock acquired! Elevating ${lockedWinnerIds.length} selected player(s) to center stage...`
-                  : 'All confirmed attended attendees are loaded in the matrix. Click Start Selection to launch simultaneous spotlights.'}
+                    ? `Target lock acquired! Elevating ${lockedWinnerIds.length} selected player(s) to center stage...`
+                    : 'All confirmed attended attendees are loaded in the matrix. Click Start Selection to launch simultaneous spotlights.'}
               </p>
             </div>
           </div>
@@ -131,11 +129,10 @@ export default function SpotlightMatrix({
         {stageState !== 'idle' && (
           <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden mb-5">
             <div
-              className={`h-full transition-all duration-150 ${
-                stageState === 'locked'
-                  ? 'bg-emerald-500'
-                  : 'bg-gradient-to-r from-indigo-600 via-cyan-500 to-emerald-500'
-              }`}
+              className={`h-full transition-all duration-150 ${stageState === 'locked'
+                ? 'bg-emerald-500'
+                : 'bg-gradient-to-r from-indigo-600 via-cyan-500 to-emerald-500'
+                }`}
               style={{ width: `${stageState === 'locked' ? 100 : scanProgress}%` }}
             />
           </div>
@@ -144,11 +141,10 @@ export default function SpotlightMatrix({
 
       {/* Middle Section: Participant Tile Matrix Grid (Expands to fill Full-Screen stage) */}
       <div
-        className={`relative grid ${gridColsClass} ${
-          isFullscreen
-            ? 'flex-1 gap-4 sm:gap-5 auto-rows-fr my-1'
-            : 'gap-3.5 sm:gap-4'
-        }`}
+        className={`relative grid ${gridColsClass} ${isFullscreen
+          ? 'flex-1 gap-4 sm:gap-5 auto-rows-fr my-1'
+          : 'gap-3.5 sm:gap-4'
+          }`}
       >
         {eligibleParticipants.map((participant, index) => {
           const isSpotlighted = stageState === 'scanning' && spotlightSet.has(participant.id);
@@ -160,38 +156,33 @@ export default function SpotlightMatrix({
           return (
             <div
               key={participant.id}
-              className={`relative overflow-hidden rounded-2xl transition-all duration-150 select-none border flex flex-col justify-between ${
-                isFullscreen ? 'p-4 sm:p-5' : 'p-3.5 sm:p-4'
-              } ${
-                isLockedWinner
+              className={`relative overflow-hidden rounded-2xl transition-all duration-150 select-none border flex flex-col justify-between ${isFullscreen ? 'p-4 sm:p-5' : 'p-3.5 sm:p-4'
+                } ${isLockedWinner
                   ? 'bg-emerald-50/95 border-2 border-emerald-500 scale-[1.03] z-10 animate-spotlight-lock'
                   : isSpotlighted
-                  ? 'bg-indigo-50/95 border-2 border-indigo-500 scale-[1.03] shadow-lg shadow-indigo-500/20 z-10'
-                  : isDimmed
-                  ? 'bg-slate-50 border-slate-200/60 opacity-40 scale-[0.98]'
-                  : 'bg-gradient-to-b from-white to-slate-50/60 border-slate-200 hover:border-indigo-300 hover:shadow-md'
-              }`}
+                    ? 'bg-indigo-50/95 border-2 border-indigo-500 scale-[1.03] shadow-lg shadow-indigo-500/20 z-10'
+                    : isDimmed
+                      ? 'bg-slate-50 border-slate-200/60 opacity-40 scale-[0.98]'
+                      : 'bg-gradient-to-b from-white to-slate-50/60 border-slate-200 hover:border-indigo-300 hover:shadow-md'
+                }`}
             >
               {/* Spotlight Top Beam Effect */}
               {(isSpotlighted || isLockedWinner) && (
                 <div
-                  className={`absolute inset-x-0 top-0 h-1.5 ${
-                    isLockedWinner
-                      ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500'
-                      : 'bg-gradient-to-r from-indigo-600 via-cyan-500 to-indigo-600'
-                  }`}
+                  className={`absolute inset-x-0 top-0 h-1.5 ${isLockedWinner
+                    ? 'bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500'
+                    : 'bg-gradient-to-r from-indigo-600 via-cyan-500 to-indigo-600'
+                    }`}
                 />
               )}
 
               <div className="flex items-center gap-3.5">
                 <div
-                  className={`${
-                    isFullscreen
-                      ? 'w-12 h-12 sm:w-14 sm:h-14 text-sm sm:text-base'
-                      : 'w-10 h-10 text-xs'
-                  } rounded-2xl flex items-center justify-center font-extrabold text-white shrink-0 shadow-sm transition-transform ${
-                    isSpotlighted || isLockedWinner ? 'scale-110 ring-2 ring-indigo-500/40' : ''
-                  }`}
+                  className={`${isFullscreen
+                    ? 'w-12 h-12 sm:w-14 sm:h-14 text-sm sm:text-base'
+                    : 'w-10 h-10 text-xs'
+                    } rounded-2xl flex items-center justify-center font-extrabold text-white shrink-0 shadow-sm transition-transform ${isSpotlighted || isLockedWinner ? 'scale-110 ring-2 ring-indigo-500/40' : ''
+                    }`}
                   style={{ backgroundColor: participant.avatar_color || '#6366F1' }}
                 >
                   {getInitials(participant.full_name)}
@@ -199,14 +190,24 @@ export default function SpotlightMatrix({
 
                 <div className="min-w-0 flex-1">
                   <div
-                    className={`${
-                      isFullscreen ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'
-                    } font-extrabold text-slate-900 truncate leading-snug`}
+                    className={`${isFullscreen ? 'text-sm sm:text-base' : 'text-xs sm:text-sm'
+                      } font-extrabold text-slate-900 truncate leading-snug`}
                   >
                     {participant.full_name}
                   </div>
-                  <div className="text-xs text-slate-500 truncate mt-0.5 font-medium">
-                    {participant.department || 'General'}
+                  <div className="flex items-center gap-1.5 mt-0.5 truncate">
+                    {participant.company_detail ? (
+                      <span
+                        className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold tracking-tight text-white truncate max-w-[120px] shadow-xs"
+                        style={{ backgroundColor: participant.company_detail.color || '#6366F1' }}
+                        title={participant.company_detail.name}
+                      >
+                        {participant.company_detail.code || participant.company_detail.name}
+                      </span>
+                    ) : null}
+                    <span className="text-[11px] text-slate-500 truncate font-medium">
+                      {participant.department || 'General'}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -221,9 +222,8 @@ export default function SpotlightMatrix({
                 <div className="mt-3 pt-2 border-t border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-400">
                   <span>SLOT #{String(index + 1).padStart(2, '0')}</span>
                   <span
-                    className={`font-semibold ${
-                      isSpotlighted ? 'text-indigo-600' : 'text-emerald-600'
-                    }`}
+                    className={`font-semibold ${isSpotlighted ? 'text-indigo-600' : 'text-emerald-600'
+                      }`}
                   >
                     {isSpotlighted ? 'SCANNING' : 'ELIGIBLE'}
                   </span>
@@ -271,9 +271,8 @@ export default function SpotlightMatrix({
               <span>
                 {stageState !== 'idle'
                   ? `Selecting ${requestedCount} Player(s)...`
-                  : `Launch Simultaneous Selection (${requestedCount} Player${
-                      requestedCount > 1 ? 's' : ''
-                    })`}
+                  : `Launch Simultaneous Selection (${requestedCount} Player${requestedCount > 1 ? 's' : ''
+                  })`}
               </span>
             </button>
           )}

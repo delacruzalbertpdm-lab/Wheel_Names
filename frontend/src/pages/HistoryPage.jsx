@@ -237,8 +237,19 @@ export default function HistoryPage() {
                       <div className="text-sm font-bold text-slate-900 truncate">
                         {winner.participant_name_snapshot}
                       </div>
-                      <div className="text-xs text-slate-500 truncate">
-                        {winner.participant_department_snapshot || 'General'}
+                      <div className="flex items-center gap-1.5 mt-0.5 truncate">
+                        {winner.participant_company_snapshot ? (
+                          <span
+                            className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold text-white truncate max-w-[120px] shadow-xs"
+                            style={{ backgroundColor: winner.company_color_snapshot || '#6366F1' }}
+                            title={winner.participant_company_snapshot}
+                          >
+                            {winner.participant_company_snapshot}
+                          </span>
+                        ) : null}
+                        <span className="text-xs text-slate-500 truncate">
+                          {winner.participant_department_snapshot || 'General'}
+                        </span>
                       </div>
                     </div>
                     <span className="px-2 py-0.5 rounded bg-white border border-slate-200 font-mono text-xs font-bold text-indigo-700">

@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Sparkles,
   Users,
+  Building2,
   History,
   RotateCcw,
   Menu,
@@ -31,7 +32,13 @@ const NAV_ITEMS = [
     to: '/participants',
     label: 'Participants',
     icon: Users,
-    description: 'Roster & CSV/Excel import',
+    description: 'Roster & attendance check-in',
+  },
+  {
+    to: '/companies',
+    label: 'Companies',
+    icon: Building2,
+    description: 'Manage companies & orgs',
   },
   {
     to: '/history',

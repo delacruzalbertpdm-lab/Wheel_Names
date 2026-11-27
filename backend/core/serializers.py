@@ -3,15 +3,53 @@ DRF Serializers for Participants, Draw Execution, and Draw History.
 """
 
 from rest_framework import serializers
-from core.models import Participant, DrawSession, DrawWinner, pick_avatar_color
+from core.models import Company, Participant, DrawSession, DrawWinner, pick_avatar_color
+
+
+class CompanySerializer(serializers.ModelSerializer):
+    attendee_count = serializers.IntegerField(read_only=True, default=0)
+
+    class Meta:
+        model = Company
+        fields = [
+            'id',
+            'name',
+            'code',
+            'color',
+            'description',
+            'attendee_count',
+            'created_at',
+            'updated_at',
+        ]
+        read_only_fields = ['id', 'attendee_count', 'created_at', 'updated_at']
+
+    def validate_name(self, value: str) -> str:
+        cleaned = (value or '').strip()
+        if not cleaned:
+            raise serializers.ValidationError('Company name cannot be empty.')
+        qs = Company.objects.filter(name__iexact=cleaned)
+        if self.instance is not None:
+            qs = qs.exclude(pk=self.instance.pk)
+        if qs.exists():
+            raise serializers.ValidationError(f'A company named "{cleaned}" already exists.')
+        return cleaned
 
 
 class ParticipantSerializer(serializers.ModelSerializer):
+    company = serializers.PrimaryKeyRelatedField(
+        queryset=Company.objects.all(),
+        required=False,
+        allow_null=True,
+    )
+    company_detail = CompanySerializer(source='company', read_only=True)
+
     class Meta:
         model = Participant
         fields = [
             'id',
             'full_name',
+            'company',
+            'company_detail',
             'email',
             'department',
             'avatar_color',
@@ -23,7 +61,7 @@ class ParticipantSerializer(serializers.ModelSerializer):
             'created_at',
             'updated_at',
         ]
-        read_only_fields = ['id', 'times_selected', 'last_selected_at', 'created_at', 'updated_at']
+        read_only_fields = ['id', 'company_detail', 'times_selected', 'last_selected_at', 'created_at', 'updated_at']
 
     def validate_full_name(self, value: str) -> str:
         cleaned = (value or '').strip()
@@ -56,6 +94,8 @@ class DrawWinnerSerializer(serializers.ModelSerializer):
             'id',
             'participant_id',
             'participant_name_snapshot',
+            'participant_company_snapshot',
+            'company_color_snapshot',
             'participant_department_snapshot',
             'participant_email_snapshot',
             'avatar_color_snapshot',

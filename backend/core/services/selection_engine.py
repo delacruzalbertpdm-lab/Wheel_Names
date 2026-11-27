@@ -63,7 +63,7 @@ def execute_random_draw(
                 return existing_session
 
         # 2. Acquire row-level locks on participants to serialize concurrent draws
-        all_participants_qs = Participant.objects.select_for_update().all()
+        all_participants_qs = Participant.objects.select_for_update().select_related('company').all()
         total_pool_size = all_participants_qs.count()
 
         if total_pool_size == 0:
@@ -135,11 +135,15 @@ def execute_random_draw(
 
         for slot_idx, participant in enumerate(selected_participants, start=1):
             selected_ids.append(participant.id)
+            comp_name = participant.company.name if participant.company else ''
+            comp_color = participant.company.color if participant.company else '#6366F1'
             winner_records.append(
                 DrawWinner(
                     draw_session=draw_session,
                     participant=participant,
                     participant_name_snapshot=participant.full_name,
+                    participant_company_snapshot=comp_name,
+                    company_color_snapshot=comp_color,
                     participant_department_snapshot=participant.department,
                     participant_email_snapshot=participant.email,
                     avatar_color_snapshot=participant.avatar_color,

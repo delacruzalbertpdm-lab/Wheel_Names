@@ -11,6 +11,7 @@ import {
   UserCheck,
   UserX,
   CheckCheck,
+  Building2,
 } from 'lucide-react';
 import ParticipantTable from '../components/participants/ParticipantTable';
 import ParticipantFormModal from '../components/participants/ParticipantFormModal';
@@ -27,6 +28,7 @@ import {
   markAllAttended,
   resetAllAttendance,
 } from '../api/participantsApi';
+import { fetchCompanies } from '../api/companiesApi';
 import { usePulseDraw } from '../context/PulseDrawContext';
 
 export default function ParticipantsPage() {
@@ -39,10 +41,12 @@ export default function ParticipantsPage() {
   } = usePulseDraw();
 
   const [participants, setParticipants] = useState([]);
+  const [companies, setCompanies] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'attended' | 'absent' | 'eligible'
   const [departmentFilter, setDepartmentFilter] = useState('');
+  const [companyFilter, setCompanyFilter] = useState('');
 
   // Modals
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
@@ -66,6 +70,7 @@ export default function ParticipantsPage() {
         params.is_eligible = 'true';
       }
       if (departmentFilter) params.department = departmentFilter;
+      if (companyFilter) params.company = companyFilter;
 
       const data = await fetchParticipants(params);
       setParticipants(data.results || []);
@@ -75,7 +80,13 @@ export default function ParticipantsPage() {
     } finally {
       setLoading(false);
     }
-  }, [searchQuery, statusFilter, departmentFilter, syncStatsFromResponse, addToast]);
+  }, [searchQuery, statusFilter, departmentFilter, companyFilter, syncStatsFromResponse, addToast]);
+
+  useEffect(() => {
+    fetchCompanies()
+      .then((data) => setCompanies(data.results || []))
+      .catch(() => setCompanies([]));
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -375,6 +386,25 @@ export default function ParticipantsPage() {
                 {poolStats.departments.map((dept) => (
                   <option key={dept} value={dept}>
                     {dept}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Company Dropdown */}
+          {companies.length > 0 && (
+            <div className="relative flex items-center">
+              <Building2 className="w-3.5 h-3.5 text-slate-500 absolute left-3 pointer-events-none" />
+              <select
+                value={companyFilter}
+                onChange={(e) => setCompanyFilter(e.target.value)}
+                className="pl-8 pr-7 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 focus:outline-none focus:border-indigo-500 cursor-pointer"
+              >
+                <option value="">All Companies</option>
+                {companies.map((comp) => (
+                  <option key={comp.id} value={comp.id}>
+                    {comp.name} {comp.code ? `(${comp.code})` : ''}
                   </option>
                 ))}
               </select>

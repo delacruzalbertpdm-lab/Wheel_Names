@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../common/Modal';
-import { CheckCircle2, UserPlus } from 'lucide-react';
+import { CheckCircle2, UserPlus, Building2 } from 'lucide-react';
+import { fetchCompanies } from '../../api/companiesApi';
 
 const AVATAR_COLORS = [
   '#6366F1', // Indigo
@@ -21,15 +22,27 @@ export default function ParticipantFormModal({
   isSubmitting = false,
 }) {
   const [fullName, setFullName] = useState('');
+  const [companyId, setCompanyId] = useState('');
+  const [companies, setCompanies] = useState([]);
   const [hasAttended, setHasAttended] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (isOpen) {
+      fetchCompanies()
+        .then((data) => setCompanies(data.results || []))
+        .catch(() => setCompanies([]));
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
     if (initialData) {
       setFullName(initialData.full_name || '');
+      setCompanyId(initialData.company || initialData.company_detail?.id || '');
       setHasAttended(Boolean(initialData.has_attended));
     } else {
       setFullName('');
+      setCompanyId('');
       setHasAttended(false);
     }
     setError('');
@@ -50,6 +63,7 @@ export default function ParticipantFormModal({
     try {
       await onSubmit({
         full_name: fullName.trim(),
+        company: companyId || null,
         email: initialData?.email || '',
         department: initialData?.department || 'General',
         avatar_color: randomColor,
@@ -93,6 +107,31 @@ export default function ParticipantFormModal({
             autoFocus
             className="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-300 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:bg-white"
           />
+        </div>
+
+        <div>
+          <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5 flex items-center justify-between">
+            <span className="flex items-center gap-1.5">
+              <Building2 className="w-3.5 h-3.5 text-indigo-600" />
+              <span>Company / Employer</span>
+            </span>
+            <span className="text-[11px] font-normal text-slate-400">Optional</span>
+          </label>
+          <select
+            value={companyId}
+            onChange={(e) => setCompanyId(e.target.value)}
+            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-medium text-slate-900 focus:outline-none focus:border-indigo-500 focus:bg-white cursor-pointer"
+          >
+            <option value="">-- No Company / Independent --</option>
+            {companies.map((comp) => (
+              <option key={comp.id} value={comp.id}>
+                {comp.name} {comp.code ? `(${comp.code})` : ''}
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-slate-500 mt-1">
+            Attendees will display this company badge during the live prize wheel spins.
+          </p>
         </div>
 
         <label className="flex items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 cursor-pointer hover:bg-slate-100/70 transition-colors">

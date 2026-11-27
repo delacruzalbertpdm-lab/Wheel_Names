@@ -204,12 +204,29 @@ export default function WinnerRevealStage({
 
               {/* Bottom Metadata Footer (Always aligned across all cards in the row) */}
               <div className="w-full mt-3 pt-2.5 border-t border-slate-100 flex flex-col items-center gap-1.5">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 max-w-full truncate">
-                  <Building2 className="w-3 h-3 text-indigo-600 shrink-0" />
-                  <span className="truncate">
-                    {winner.participant_department_snapshot || 'General'}
+                {winner.participant_company_snapshot ? (
+                  <div
+                    className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold text-white max-w-full truncate shadow-sm"
+                    style={{ backgroundColor: winner.company_color_snapshot || '#6366F1' }}
+                    title={`Company: ${winner.participant_company_snapshot}`}
+                  >
+                    <Building2 className="w-3 h-3 shrink-0" />
+                    <span className="truncate">{winner.participant_company_snapshot}</span>
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-100 border border-slate-200 text-xs font-bold text-slate-700 max-w-full truncate">
+                    <Building2 className="w-3 h-3 text-indigo-600 shrink-0" />
+                    <span className="truncate">
+                      {winner.participant_department_snapshot || 'General'}
+                    </span>
+                  </div>
+                )}
+
+                {winner.participant_company_snapshot && winner.participant_department_snapshot && (
+                  <span className="text-[11px] text-slate-400 font-medium truncate">
+                    {winner.participant_department_snapshot}
                   </span>
-                </div>
+                )}
 
                 {winner.participant_email_snapshot && !isDense && (
                   <p className="inline-flex items-center gap-1 text-[11px] text-slate-400 truncate max-w-full">

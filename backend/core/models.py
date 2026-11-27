@@ -28,11 +28,44 @@ def pick_avatar_color(seed_text: str) -> str:
     return AVATAR_PALETTE[index]
 
 
+class Company(models.Model):
+    """Represents an employer / company organization that attendees belong to."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=150, unique=True, db_index=True)
+    code = models.CharField(max_length=30, blank=True, default='')
+    color = models.CharField(max_length=20, blank=True, default='#6366F1')
+    description = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['name']
+        verbose_name_plural = 'Companies'
+
+    def save(self, *args, **kwargs):
+        if not self.color:
+            self.color = pick_avatar_color(self.name)
+        if not self.code and self.name:
+            self.code = ''.join([w[0] for w in self.name.split() if w])[:6].upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return self.name
+
+
 class Participant(models.Model):
     """Represents a registered participant eligible for random selection draws."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     full_name = models.CharField(max_length=150, db_index=True)
+    company = models.ForeignKey(
+        Company,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='participants',
+    )
     email = models.EmailField(max_length=254, blank=True, default='')
     department = models.CharField(max_length=100, blank=True, default='General', db_index=True)
     avatar_color = models.CharField(max_length=20, blank=True, default='#6366F1')
@@ -105,6 +138,8 @@ class DrawWinner(models.Model):
     participant_name_snapshot = models.CharField(max_length=150)
     participant_department_snapshot = models.CharField(max_length=100, blank=True, default='General')
     participant_email_snapshot = models.EmailField(max_length=254, blank=True, default='')
+    participant_company_snapshot = models.CharField(max_length=150, blank=True, default='')
+    company_color_snapshot = models.CharField(max_length=20, blank=True, default='#6366F1')
     avatar_color_snapshot = models.CharField(max_length=20, blank=True, default='#6366F1')
     slot_number = models.PositiveIntegerField(default=1)
 

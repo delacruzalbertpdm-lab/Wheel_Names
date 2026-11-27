@@ -10,6 +10,7 @@ export function fetchParticipants(params = {}) {
     query.set('has_attended', String(params.has_attended));
   }
   if (params.department) query.set('department', params.department);
+  if (params.company) query.set('company', params.company);
 
   const qs = query.toString();
   return apiRequest(`/participants/${qs ? `?${qs}` : ''}`);

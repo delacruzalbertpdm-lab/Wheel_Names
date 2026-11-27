@@ -1,5 +1,5 @@
 import React from 'react';
-import { Edit2, Trash2, CheckCircle, XCircle, Trophy, Mail, UserCheck, UserX } from 'lucide-react';
+import { Edit2, Trash2, CheckCircle, XCircle, Trophy, Mail, UserCheck, UserX, Building2 } from 'lucide-react';
 
 function getInitials(name = '') {
   const parts = name.trim().split(/\s+/);
@@ -22,7 +22,8 @@ export default function ParticipantTable({
           <thead>
             <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
               <th className="py-3.5 px-5">Participant</th>
-              <th className="py-3.5 px-4">Department / Group</th>
+              <th className="py-3.5 px-4">Company</th>
+              <th className="py-3.5 px-4">Department</th>
               <th className="py-3.5 px-4">Event Attendance</th>
               <th className="py-3.5 px-4">Draw Eligibility</th>
               <th className="py-3.5 px-4 text-center">Times Won</th>
@@ -65,6 +66,22 @@ export default function ParticipantTable({
                         )}
                       </div>
                     </div>
+                  </td>
+
+                  {/* Company */}
+                  <td className="py-3.5 px-4">
+                    {p.company_detail ? (
+                      <span
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold text-white shadow-sm"
+                        style={{ backgroundColor: p.company_detail.color || '#6366F1' }}
+                        title={p.company_detail.name}
+                      >
+                        <Building2 className="w-3 h-3 shrink-0" />
+                        <span>{p.company_detail.code || p.company_detail.name}</span>
+                      </span>
+                    ) : (
+                      <span className="text-xs text-slate-400 italic">None</span>
+                    )}
                   </td>
 
                   {/* Department */}

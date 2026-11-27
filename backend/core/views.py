@@ -9,8 +9,9 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.generics import RetrieveUpdateDestroyAPIView
 
-from core.models import Participant, DrawSession
+from core.models import Company, Participant, DrawSession
 from core.serializers import (
+    CompanySerializer,
     ParticipantSerializer,
     DrawSessionSerializer,
     DrawExecuteRequestSerializer,
@@ -32,12 +33,14 @@ def get_pool_stats() -> dict:
     departments = list(
         Participant.objects.values_list('department', flat=True).distinct().order_by('department')
     )
+    total_companies = Company.objects.count()
     return {
         'total_participants': total,
         'attended_participants': attended,
         'absent_participants': absent,
         'eligible_participants': eligible,
         'excluded_participants': max(0, excluded),
+        'total_companies': total_companies,
         'departments': [d for d in departments if d],
     }
 
@@ -64,6 +67,16 @@ class DashboardSummaryView(APIView):
             .order_by('-total', 'department')
         )
 
+        company_breakdown = list(
+            Company.objects.annotate(
+                total=Count('participants'),
+                attended=Count('participants', filter=Q(participants__has_attended=True)),
+                eligible=Count('participants', filter=Q(participants__has_attended=True, participants__is_eligible=True)),
+            )
+            .values('id', 'name', 'code', 'color', 'total', 'attended', 'eligible')
+            .order_by('-total', 'name')
+        )
+
         return Response({
             **stats,
             'total_draws': total_draws,
@@ -71,14 +84,53 @@ class DashboardSummaryView(APIView):
             'latest_draw': latest_draw,
             'recent_draws': recent_draws_data,
             'department_breakdown': department_breakdown,
+            'company_breakdown': company_breakdown,
         })
+
+
+class CompanyListCreateView(APIView):
+    """Lists all companies with participant counts or creates a new company."""
+
+    def get(self, request):
+        queryset = Company.objects.annotate(
+            attendee_count=Count('participants')
+        ).order_by('name')
+
+        search = (request.query_params.get('search') or '').strip()
+        if search:
+            queryset = queryset.filter(
+                Q(name__icontains=search) | Q(code__icontains=search) | Q(description__icontains=search)
+            )
+
+        serializer = CompanySerializer(queryset, many=True)
+        return Response({
+            'results': serializer.data,
+            'total': queryset.count(),
+        })
+
+    def post(self, request):
+        serializer = CompanySerializer(data=request.data)
+        if serializer.is_valid():
+            company = serializer.save()
+            return Response(
+                CompanySerializer(company).data,
+                status=status.HTTP_201_CREATED,
+            )
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+class CompanyDetailView(RetrieveUpdateDestroyAPIView):
+    """Retrieves, updates, or deletes an individual company."""
+
+    queryset = Company.objects.annotate(attendee_count=Count('participants'))
+    serializer_class = CompanySerializer
 
 
 class ParticipantListCreateView(APIView):
     """Lists participants with search/filter support or creates a new participant."""
 
     def get(self, request):
-        queryset = Participant.objects.all()
+        queryset = Participant.objects.select_related('company').all()
 
         search = (request.query_params.get('search') or '').strip()
         if search:
@@ -86,7 +138,13 @@ class ParticipantListCreateView(APIView):
                 Q(full_name__icontains=search)
                 | Q(email__icontains=search)
                 | Q(department__icontains=search)
+                | Q(company__name__icontains=search)
+                | Q(company__code__icontains=search)
             )
+
+        company_param = (request.query_params.get('company') or '').strip()
+        if company_param:
+            queryset = queryset.filter(company_id=company_param)
 
         is_eligible_param = request.query_params.get('is_eligible')
         if is_eligible_param is not None and is_eligible_param != '':

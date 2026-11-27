@@ -1,6 +1,8 @@
 from django.urls import path
 from core.views import (
     DashboardSummaryView,
+    CompanyListCreateView,
+    CompanyDetailView,
     ParticipantListCreateView,
     ParticipantDetailView,
     ParticipantImportView,
@@ -18,6 +20,10 @@ from core.views import (
 urlpatterns = [
     # Dashboard
     path('dashboard/summary/', DashboardSummaryView.as_view(), name='dashboard-summary'),
+
+    # Company Management
+    path('companies/', CompanyListCreateView.as_view(), name='company-list-create'),
+    path('companies/<uuid:pk>/', CompanyDetailView.as_view(), name='company-detail'),
 
     # Participants CRUD & Management
     path('participants/', ParticipantListCreateView.as_view(), name='participant-list-create'),
