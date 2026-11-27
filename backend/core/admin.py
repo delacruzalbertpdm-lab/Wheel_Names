@@ -4,8 +4,9 @@ from .models import Participant, DrawSession, DrawWinner
 
 @admin.register(Participant)
 class ParticipantAdmin(admin.ModelAdmin):
-    list_display = ('full_name', 'department', 'email', 'is_eligible', 'times_selected', 'last_selected_at')
-    list_filter = ('is_eligible', 'department')
+    list_display = ('full_name', 'department', 'has_attended', 'is_eligible', 'times_selected', 'last_selected_at')
+    list_editable = ('has_attended', 'is_eligible')
+    list_filter = ('has_attended', 'is_eligible', 'department')
     search_fields = ('full_name', 'email', 'department')
 
 
